@@ -24,25 +24,63 @@ uint64_t PC;
 // Decode constants
 // --------------------------------------------------------------------------
 
-// TODO Complete these enums, add more if necessary
-
 enum OPCODES {
     // I-type opcodes
     OP_INTIMM  = 0b0010011, // Integer ALU immediate instructions addi, slli, slti, sltiu, xori, srli, srai, ori, andi
-    // ...
+    OP_LMEM = 0b0000011, // All load from memory instructions lb, lh, lw, ld, lbu, lhu, lwu
+    OP_AUIPC = 0b0010111, // Add upper immediate to PC auipc
+    OP_IW = 0b0011011, // Immediate word instructions addiw, slliw, srliw, sraiw
+    OP_STORE = 0b0100011, // All store instructions sb, sh, sw, sd
+    OP_INTREG = 0b0110011, // Integer ALU register instructions add, sub, sll, slt, sltu, xor, srl, sra, or, and
+    OP_LUI = 0b0110111, // Load upper immediate lui
+    OP_REGWORD = 0b0111011, // Register word instructions addw, subw, sllw, srlw, sraw
+    OP_B = 0b1100011, // All branch instructions beq, bne, blt, bge, bltu, bgeu
+    OP_JALR = 0b1100111, // Jump and link register (saving ret add), jalr
+    OP_JAL = 0b1101111 // Jump and link, jal
 };
 
 enum FUNCT3 {
     // For integer ALU instructions
-    FUNCT3_ADD  = 0b000, // add
-    // ...
+    FUNCT3_ADD  = 0b000, // add, sub, addi, addw, subw, addiw
+    FUNCT3_SLL = 0b001, // sll, slli, sllw, slliw
+    FUNCT3_SLT = 0b010, // slt, slti
+    FUNCT3_SLTU = 0b011, // sltu, sltiu
+    FUNCT3_XOR = 0b100, // xor, xori
+    FUNCT3_SR = 0b101, // srl, sra, srli, srai, srlw, sraw, srliw, sraiw
+    FUNCT3_OR = 0b110, // or, ori
+    FUNCT3_AND = 0b111, // and, andi
+
+    // For branch instructions
+    FUNCT3_BEQ = 0b000, // beq
+    FUNCT3_BNE = 0b001, // bne
+    FUNCT3_BLT = 0b100, // blt
+    FUNCT3_BGE = 0b101, // bge
+    FUNCT3_BLTU = 0b110, // bltu
+    FUNCT3_BGEU = 0b111, // bgeu
+
+    // For load and store instructions
+    FUNCT3_B = 0b000, // lb, sb
+    FUNCT3_H = 0b001, // lh, sh
+    FUNCT3_W = 0b010, // lw, sw
+    FUNCT3_D = 0b011, // ld, sd
+    FUNCT3_BU = 0b100, // lbu
+    FUNCT3_HU = 0b101, // lhu
+    FUNCT3_WU = 0b110, // lwu
+
+    FUNCT3_JALR = 0b000 // jalr
 };
 
 enum RI_FUNCT7 {
-    // for R type add/sub instruction
-    FUNCT7_ADD     = 0b0000000, // add
-    // ...
-};
+    // for add/sub instruction
+    FUNCT7_ADD = 0b0000000, // add
+    FUNCT7_SUB = 0b0100000, // sub
+
+    // for srl/sra instruction
+    FUNCT7_SRL = 0b0000000, // srl
+    FUNCT7_SRA = 0b0100000, // sra
+
+    FUNCT7_NOTADDSUBSR = 0b0000000 // all the rest
+};  
 
 // --------------------------------------------------------------------------
 // Bit-level manipulation helpers
