@@ -89,9 +89,44 @@ Instruction simDecode(Instruction inst) {
                 inst.readsRs1 = true;
                 inst.readsRs2 = false;
             } else {
-                inst.isLegal = false;
             }
             break;
+        case OP_LMEM:
+            inst.readsMem = true;
+            if (inst.funct3 == FUNCT3_B) {
+
+
+            } else if (inst.funct3 == FUNCT3_H) {
+
+            } else if (inst.funct3 == FUNCT3_W) {
+
+            } else if (inst.funct3 == FUNCT3_BU) {
+
+            } else if (inst.funct3 == FUNCT3_HU) {
+            
+            } else if (inst.funct3 == FUNCT3_WU) {
+
+            }
+            break;
+        case OP_INTREG:
+            break;
+        case OP_REGWORD:
+            break;
+        case OP_IW:
+            break;
+        case OP_B:
+            break;
+        case OP_STORE:
+            break;
+        case OP_AUIPC:
+            break;
+        case OP_JAL:
+            break;
+        case OP_JALR:
+            break;
+        case OP_LUI:
+            break;
+
         default:
             inst.isLegal = false;
     }
@@ -102,15 +137,18 @@ Instruction simDecode(Instruction inst) {
 Instruction simOperandCollection(Instruction inst, REGS regData) {
     
     inst.op1Val = regData.registers[inst.rs1];
-
+    inst.op2Val = regData.registers[inst.rs2];
     return inst;
 }
 
 // Resolve next PC whether +4 or branch/jump target
 Instruction simNextPCResolution(Instruction inst) {
 
+    if (inst.opcode == OP_B) {
+    
+    } 
     inst.nextPC = inst.PC + 4;
-
+ret:
     return inst;
 }
 
@@ -196,6 +234,3 @@ int main(int argc, char** argv) {
     exit(127);
     return -1;
 }
-
-
-
