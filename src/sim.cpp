@@ -64,6 +64,7 @@ Instruction simFetch(uint64_t PC, MemoryStore *myMem) {
     return inst;
 }
 
+// half way done
 // Determine instruction opcode, funct, reg names, and what resources to use
 Instruction simDecode(Instruction inst) {
     inst.opcode = inst.instruction & 0b1111111;
@@ -83,37 +84,38 @@ Instruction simDecode(Instruction inst) {
 
     switch (inst.opcode) {
         case OP_INTIMM:
-            if (inst.funct3 == FUNCT3_ADD) {
-                inst.doesArithLogic = true;
-                inst.writesRd = true;
-                inst.readsRs1 = true;
-                inst.readsRs2 = false;
-            } else {
-            }
+            inst.doesArithLogic = true;
+            inst.writesRd = true;
+            inst.readsRs1 = true;
             break;
         case OP_LMEM:
             inst.readsMem = true;
-            if (inst.funct3 == FUNCT3_B) {
-
-
-            } else if (inst.funct3 == FUNCT3_H) {
-
-            } else if (inst.funct3 == FUNCT3_W) {
-
-            } else if (inst.funct3 == FUNCT3_BU) {
-
-            } else if (inst.funct3 == FUNCT3_HU) {
-            
-            } else if (inst.funct3 == FUNCT3_WU) {
-
-            }
+            inst.readsRs1 = true;
+            inst.writesRd = true;
             break;
         case OP_INTREG:
+            // all have funct7
+            inst.funct7 =  inst.instruction >> 25 & 0b1111111;
+            inst.doesArithLogic = true;
+            inst.writesRd = true;
+            inst.readsRs1 = true;
+            inst.readsRs2 = true;
             break;
         case OP_REGWORD:
+            // all have funct7
+            inst.funct7 =  inst.instruction >> 25 & 0b1111111;
+            inst.doesArithLogic = true;
+            inst.writesRd = true;
+            inst.readsRs1 = true;
+            inst.readsRs2 = true;
             break;
         case OP_IW:
+            inst.doesArithLogic = true;
+            inst.writesRd = true;
+            inst.readsRs1 = true;
             break;
+
+        // rest unfinished
         case OP_B:
             break;
         case OP_STORE:
@@ -133,7 +135,7 @@ Instruction simDecode(Instruction inst) {
     return inst;
 }
 
-// Collect reg operands for arith or addr gen
+// Collect reg operands for arith or addr gen (done?)
 Instruction simOperandCollection(Instruction inst, REGS regData) {
     
     inst.op1Val = regData.registers[inst.rs1];
@@ -141,14 +143,41 @@ Instruction simOperandCollection(Instruction inst, REGS regData) {
     return inst;
 }
 
-// Resolve next PC whether +4 or branch/jump target
+// Resolve next PC: +4 or branch/jump target (done but prolly buggy)
 Instruction simNextPCResolution(Instruction inst) {
+    int imm;
 
     if (inst.opcode == OP_B) {
-    
-    } 
-    inst.nextPC = inst.PC + 4;
-ret:
+        imm = inst.instruction >> 8 & 0b1111;
+        imm += (inst.instruction >> 25 & 0b111111) << 5;
+        imm += (inst.instruction >> 7 & 0b1) << 11;
+        imm += (inst.instruction >> 31 & 0b1) << 12;
+        switch(inst.funct3) {
+            case FUNCT3_BEQ:
+                if ((signed long long) inst.op1Val == (signed long long) inst.op2Val) inst.nextPC = inst.PC;
+                break;
+            case FUNCT3_BNE:
+                if ((signed long long) inst.op1Val != (signed long long) inst.op2Val) inst.nextPC = inst.PC;
+                break;
+            case FUNCT3_BLT:
+                if ((signed long long) inst.op1Val < (signed long long) inst.op2Val) inst.nextPC = inst.PC;
+                break;
+            case FUNCT3_BGE:
+                if ((signed long long) inst.op1Val >= (signed long long) inst.op2Val) inst.nextPC = inst.PC;
+                break;
+            case FUNCT3_BLTU:
+                if (inst.op1Val < inst.op2Val) inst.nextPC = inst.PC;
+                break;
+            case FUNCT3_BGEU:
+                if (inst.op1Val >= inst.op2Val) inst.nextPC = inst.PC;
+        }
+    } else if (inst.opcode == OP_JAL) {
+        imm = inst.instruction >> 12 & 0b11111111111111111111;
+        inst.nextPC = inst.PC + imm;
+    } else if (inst.opcode == OP_JALR) {
+        imm = inst.instruction >> 20 & 0b111111111111;
+        inst.nextPC = inst.PC + imm;
+    } else inst.nextPC = inst.PC + 4;
     return inst;
 }
 
