@@ -64,7 +64,7 @@ Instruction simFetch(uint64_t PC, MemoryStore *myMem) {
     return inst;
 }
 
-// half way done
+// half way done (Done?)
 // Determine instruction opcode, funct, reg names, and what resources to use
 Instruction simDecode(Instruction inst) {
     inst.opcode = inst.instruction & 0b1111111;
@@ -117,16 +117,28 @@ Instruction simDecode(Instruction inst) {
 
         // rest unfinished
         case OP_B:
+            inst.readsRs1 = true;
+            inst.readsRs2 = true;
             break;
         case OP_STORE:
+            inst.writesMem = true;
+            inst.readsRs1 = true;
+            inst.readsRs2 = true;
             break;
         case OP_AUIPC:
+            inst.doesArithLogic = true;
+            inst.writesRd = true;
             break;
         case OP_JAL:
+            inst.writesRd = true;
             break;
         case OP_JALR:
+            inst.readsRs1 = true;
+            inst.writesRd = true;
             break;
         case OP_LUI:
+            inst.doesArithLogic = true;
+            inst.writesRd = true;
             break;
 
         default:
@@ -196,17 +208,77 @@ Instruction simAddrGen(Instruction inst) {
     return inst;
 }
 
+uint64_t signExtend(uint64_t value, int bits) {
+    uint64_t sign_bit = 1ULL << (bits - 1);
+    if (value & sign_bit) {
+        return value | (~((1ULL << bits) - 1));
+    }
+    return value;
+}
+
 // Perform memory access for load/store instructions
 Instruction simMemAccess(Instruction inst, MemoryStore *myMem) {
+    if (inst.readsMem) {
+        switch (inst.funct3) {
+            case FUNCT3_B:  // LB (load byte, sign-extended)
+                myMem->getMemValue(inst.memAddress, inst.memResult, BYTE_SIZE);
+                inst.memResult = signExtend(inst.memResult & 0xFF, 8);
+                break;
+            case FUNCT3_H:  // LH (load halfword, sign-extended)
+                myMem->getMemValue(inst.memAddress, inst.memResult, HALF_SIZE);
+                inst.memResult = signExtend(inst.memResult & 0xFFFF, 16);
+                break;
+            case FUNCT3_W:  // LW (load word, sign-extended)
+                myMem->getMemValue(inst.memAddress, inst.memResult, WORD_SIZE);
+                inst.memResult = signExtend(inst.memResult & 0xFFFFFFFF, 32);
+                break;
+            case FUNCT3_D:  // LD (load doubleword)
+                myMem->getMemValue(inst.memAddress, inst.memResult, DOUBLE_SIZE);
+                break;
+            case FUNCT3_BU: // LBU (load byte, zero-extended)
+                myMem->getMemValue(inst.memAddress, inst.memResult, BYTE_SIZE);
+                inst.memResult = inst.memResult & 0xFF;
+                break;
+            case FUNCT3_HU: // LHU (load halfword, zero-extended)
+                myMem->getMemValue(inst.memAddress, inst.memResult, HALF_SIZE);
+                inst.memResult = inst.memResult & 0xFFFF;
+                break;
+            case FUNCT3_WU: // LWU (load word, zero-extended)
+                myMem->getMemValue(inst.memAddress, inst.memResult, WORD_SIZE);
+                inst.memResult = inst.memResult & 0xFFFFFFFF;
+                break;
+        }
+    } else if (inst.writesMem) {
+        switch (inst.funct3) {
+            case FUNCT3_B:  // SB (store byte)
+                myMem->setMemValue(inst.memAddress, inst.op2Val & 0xFF, BYTE_SIZE);
+                break;
+            case FUNCT3_H:  // SH (store halfword)
+                myMem->setMemValue(inst.memAddress, inst.op2Val & 0xFFFF, HALF_SIZE);
+                break;
+            case FUNCT3_W:  // SW (store word)
+                myMem->setMemValue(inst.memAddress, inst.op2Val & 0xFFFFFFFF, WORD_SIZE);
+                break;
+            case FUNCT3_D:  // SD (store doubleword)
+                myMem->setMemValue(inst.memAddress, inst.op2Val, DOUBLE_SIZE);
+                break;
+        }
+    }
     return inst;
 }
 
 // Write back results to registers
 Instruction simCommit(Instruction inst, REGS &regData) {
 
-    // regData here is passed by reference, so changes will be reflected in original
-    regData.registers[inst.rd] = inst.arithResult;
-
+    if (inst.writesRd && inst.rd != 0) { // x0 is always zero
+        if (inst.readsMem) {
+            regData.registers[inst.rd] = inst.memResult;
+        } else if (inst.doesArithLogic) {
+            regData.registers[inst.rd] = inst.arithResult;
+        }
+    }
+    // Ensure x0 remains zero
+    regData.registers[0] = 0;
     return inst;
 }
 
