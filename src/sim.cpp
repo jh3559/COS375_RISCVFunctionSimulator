@@ -214,7 +214,7 @@ Instruction simArithLogic(Instruction inst) {
     uint64_t imm32  = inst.instruction & 0xFFFFF000;
     uint32_t op1w = inst.op1Val & 0xFFFFFFFF;
     uint32_t op2w = inst.op2Val & 0xFFFFFFFF;
-    uint32_t temp;
+    uint32_t temp = 0;
     
     if (inst.doesArithLogic){
         switch(inst.opcode) {
