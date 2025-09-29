@@ -95,7 +95,6 @@ Instruction simDecode(Instruction inst) {
             if (inst.funct3 == FUNCT3_SLL || inst.funct3 == FUNCT3_SR) 
                 inst.funct7 = (inst.instruction >> 26 & 0b111111) << 1;
             inst.doesArithLogic = true;
-            inst.doesArithLogic = true;
             inst.writesRd = true;
             inst.readsRs1 = true;
             break;
@@ -169,17 +168,17 @@ Instruction simNextPCResolution(Instruction inst) {
     uint64_t imm;
 
     if (inst.opcode == OP_B) {
-        imm = inst.instruction >> 8 & 0xF;
+        imm = (inst.instruction >> 8 & 0xF) << 1;
         imm |= (inst.instruction >> 25 & 0x3F) << 5;
         imm |= (inst.instruction >> 7 & 0b1) << 11;
         imm |= (inst.instruction >> 31 & 0b1) << 12;
         imm = signExtend(imm, 13);
         switch(inst.funct3) {
             case FUNCT3_BEQ:
-                if ((int64_t) inst.op1Val == (int64_t) inst.op2Val) inst.nextPC = inst.PC + imm;
+                if (inst.op1Val == inst.op2Val) inst.nextPC = inst.PC + imm;
                 break;
             case FUNCT3_BNE:
-                if ((int64_t) inst.op1Val != (int64_t) inst.op2Val) inst.nextPC = inst.PC + imm;
+                if (inst.op1Val != inst.op2Val) inst.nextPC = inst.PC + imm;
                 break;
             case FUNCT3_BLT:
                 if ((int64_t) inst.op1Val < (int64_t) inst.op2Val) inst.nextPC = inst.PC + imm;
@@ -194,8 +193,11 @@ Instruction simNextPCResolution(Instruction inst) {
                 if (inst.op1Val >= inst.op2Val) inst.nextPC = inst.PC + imm;
         }
     } else if (inst.opcode == OP_JAL) {
-        imm = inst.instruction >> 12 & 0xFFFFF;
-        imm = signExtend(imm, 20);
+        imm = (inst.instruction >> 21 & 0x3FF) << 1;
+        imm |= (inst.instruction >> 20 & 0b1) << 11;
+        imm |= (inst.instruction >> 12 & 0xFF) << 12;
+        imm |= (inst.instruction >> 31 & 0b1) << 20;
+        imm = signExtend(imm, 21);
         inst.nextPC = inst.PC + imm;
     } else if (inst.opcode == OP_JALR) {
         imm = inst.instruction >> 20 & 0xFFF;
@@ -210,7 +212,6 @@ Instruction simArithLogic(Instruction inst) {
     uint64_t imm12  = inst.instruction >> 20 & 0xFFF;
     uint64_t sext_imm12 = signExtend(imm12, 12);
     uint64_t imm32  = inst.instruction & 0xFFFFF000;
-    uint32_t sext32_imm12 = (imm12 & 0x800) ? (imm12 | 0xFFFFF000) : imm12;
     uint32_t op1w = inst.op1Val & 0xFFFFFFFF;
     uint32_t op2w = inst.op2Val & 0xFFFFFFFF;
     uint32_t temp;
@@ -226,11 +227,11 @@ Instruction simArithLogic(Instruction inst) {
                 else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRL) inst.arithResult = inst.op1Val >> (imm12 & 0b111111);
                 else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRA) inst.arithResult = (int64_t) inst.op1Val >> (imm12 & 0b111111);
                 else if (inst.funct3 == FUNCT3_OR) inst.arithResult = inst.op1Val | sext_imm12;
-                else inst.arithResult = inst.op1Val & sext_imm12;
+                else if (inst.funct3 == FUNCT3_AND) inst.arithResult = inst.op1Val & sext_imm12;
                 break;
             case OP_IW:
-                if (inst.funct3 == FUNCT3_ADD) temp = op1w + sext32_imm12;
-                else if (inst.funct3 == FUNCT3_SLL) temp = op1w << (sext32_imm12 & 0b11111);
+                if (inst.funct3 == FUNCT3_ADD) temp = op1w + (signExtend(imm12, 12) & 0xFFFFFFFF);
+                else if (inst.funct3 == FUNCT3_SLL) temp = op1w << (imm12 & 0b11111);
                 else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRA) temp = (int32_t) op1w >> (imm12 & 0b11111);
                 else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRL) temp = op1w >> (imm12 & 0b11111);
                 inst.arithResult = signExtend(temp, 32);
@@ -245,14 +246,14 @@ Instruction simArithLogic(Instruction inst) {
                 else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRA) inst.arithResult = (int64_t) inst.op1Val >> (inst.op2Val & 0b111111);
                 else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRL) inst.arithResult = inst.op1Val >> (inst.op2Val & 0b111111);
                 else if (inst.funct3 == FUNCT3_OR) inst.arithResult = inst.op1Val | inst.op2Val;
-                else inst.arithResult = inst.op1Val & inst.op2Val;
+                else if (inst.funct3 == FUNCT3_AND) inst.arithResult = inst.op1Val & inst.op2Val;
                 break;
             case OP_REGWORD:
                 if (inst.funct3 == FUNCT3_ADD && inst.funct7 == FUNCT7_ADD) temp = op1w + op2w;
                 else if (inst.funct3 == FUNCT3_ADD && inst.funct7 == FUNCT7_SUB) temp = op1w - op2w;
                 else if (inst.funct3 == FUNCT3_SLL) temp = op1w << (op2w & 0b11111);
                 else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRL) temp = op1w >> (op2w & 0b11111); 
-                else temp = (int32_t) op1w >> (op2w & 0b11111);
+                else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRA) temp = (int32_t) op1w >> (op2w & 0b11111);
                 inst.arithResult = signExtend(temp, 32);
                 break;
             case OP_LUI:
@@ -270,14 +271,13 @@ Instruction simArithLogic(Instruction inst) {
 
 // Generate memory address for load/store instructions
 Instruction simAddrGen(Instruction inst) {
+    uint64_t imm;
     if(inst.readsMem) {
-        uint64_t imm  = inst.instruction >> 20 & 0xFFF;
-        imm = (imm & 0x800) ? (imm | 0xFFFFFFFFFFFFF000) : imm;
-        inst.memAddress = inst.op1Val + imm;
+        imm  = inst.instruction >> 20 & 0xFFF;
+        inst.memAddress = inst.op1Val + signExtend(imm, 12);
     } else if (inst.writesMem) {
-        uint64_t imm = (inst.instruction >> 7 & 0b11111) | ((inst.instruction >> 25 & 0b1111111) << 5);
-        imm = (imm & 0x800) ? (imm | 0xFFFFFFFFFFFFF000) : imm;
-        inst.memAddress = inst.op1Val + imm;
+        imm = (inst.instruction >> 7 & 0b11111) | ((inst.instruction >> 25 & 0b1111111) << 5);
+        inst.memAddress = inst.op1Val + signExtend(imm, 12);
     }
     return inst;
 }
