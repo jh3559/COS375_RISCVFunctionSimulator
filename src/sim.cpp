@@ -12,6 +12,14 @@ using namespace std;
 // U  type: | imm[31:12]                        | rd          | opcode |
 // UJ type: | imm[20|10:1|11|19:12]             | rd          | opcode |
 
+static uint64_t signExtend(uint64_t value, int bits) {
+    uint64_t sign_bit = 1ULL << (bits - 1);
+    if (value & sign_bit) {
+        return value | (~((1ULL << bits) - 1));
+    }
+    return value;
+}
+
 // initialize memory with program binary
 bool initMemory(char *programFile, MemoryStore *myMem) {
     // open instruction file
@@ -64,13 +72,12 @@ Instruction simFetch(uint64_t PC, MemoryStore *myMem) {
     return inst;
 }
 
-// half way done (Done?)
 // Determine instruction opcode, funct, reg names, and what resources to use
 Instruction simDecode(Instruction inst) {
-    inst.opcode = inst.instruction & 0b1111111;
-    inst.funct3 = inst.instruction >> 12 & 0b111;
-    inst.rd = inst.instruction >> 7 & 0b11111;
-    inst.rs1 = inst.instruction >> 15 & 0b11111;
+    inst.opcode = inst.instruction & 0x7F;
+    inst.funct3 = inst.instruction >> 12 & 0x7;
+    inst.rd = inst.instruction >> 7 & 0x1F;
+    inst.rs1 = inst.instruction >> 15 & 0x1F;
 
     if (inst.instruction == 0xfeedfeed) {
         inst.isHalt = true;
@@ -84,6 +91,10 @@ Instruction simDecode(Instruction inst) {
 
     switch (inst.opcode) {
         case OP_INTIMM:
+            // slli, srli, srai have funct7, discard last bit ("funct6")
+            if (inst.funct3 == FUNCT3_SLL || inst.funct3 == FUNCT3_SR) 
+                inst.funct7 = (inst.instruction >> 26 & 0b111111) << 1;
+            inst.doesArithLogic = true;
             inst.doesArithLogic = true;
             inst.writesRd = true;
             inst.readsRs1 = true;
@@ -95,27 +106,27 @@ Instruction simDecode(Instruction inst) {
             break;
         case OP_INTREG:
             // all have funct7
-            inst.funct7 =  inst.instruction >> 25 & 0b1111111;
-            inst.doesArithLogic = true;
+            inst.funct7 =  inst.instruction >> 25 & 0x7F;
             inst.writesRd = true;
             inst.readsRs1 = true;
             inst.readsRs2 = true;
             break;
         case OP_REGWORD:
             // all have funct7
-            inst.funct7 =  inst.instruction >> 25 & 0b1111111;
+            inst.funct7 =  inst.instruction >> 25 & 0x7F;
             inst.doesArithLogic = true;
             inst.writesRd = true;
             inst.readsRs1 = true;
             inst.readsRs2 = true;
             break;
         case OP_IW:
+            // slliw, srliw, sraiw have funct7
+            if (inst.funct3 != FUNCT3_ADD) 
+                inst.funct7 =  inst.instruction >> 25 & 0x7F;;
             inst.doesArithLogic = true;
             inst.writesRd = true;
             inst.readsRs1 = true;
             break;
-
-        // rest unfinished
         case OP_B:
             inst.readsRs1 = true;
             inst.readsRs2 = true;
@@ -140,7 +151,6 @@ Instruction simDecode(Instruction inst) {
             inst.doesArithLogic = true;
             inst.writesRd = true;
             break;
-
         default:
             inst.isLegal = false;
     }
@@ -149,7 +159,6 @@ Instruction simDecode(Instruction inst) {
 
 // Collect reg operands for arith or addr gen 
 Instruction simOperandCollection(Instruction inst, REGS regData) {
-    
     if (inst.readsRs1) inst.op1Val = regData.registers[inst.rs1];
     if (inst.readsRs2) inst.op2Val = regData.registers[inst.rs2];
     return inst;
@@ -160,11 +169,11 @@ Instruction simNextPCResolution(Instruction inst) {
     uint64_t imm;
 
     if (inst.opcode == OP_B) {
-        imm = inst.instruction >> 8 & 0b1111;
-        imm |= (inst.instruction >> 25 & 0b111111) << 5;
+        imm = inst.instruction >> 8 & 0xF;
+        imm |= (inst.instruction >> 25 & 0x3F) << 5;
         imm |= (inst.instruction >> 7 & 0b1) << 11;
         imm |= (inst.instruction >> 31 & 0b1) << 12;
-        imm = (imm & 0x1000) ? (imm | 0xFFFFFFFFFFFE000) : imm;
+        imm = signExtend(imm, 13);
         switch(inst.funct3) {
             case FUNCT3_BEQ:
                 if ((int64_t) inst.op1Val == (int64_t) inst.op2Val) inst.nextPC = inst.PC + imm;
@@ -186,12 +195,12 @@ Instruction simNextPCResolution(Instruction inst) {
         }
     } else if (inst.opcode == OP_JAL) {
         imm = inst.instruction >> 12 & 0xFFFFF;
-        imm = (imm & 0x80000000) ? (imm | 0xFFFFFFFF00000000) : imm;
+        imm = signExtend(imm, 20);
         inst.nextPC = inst.PC + imm;
     } else if (inst.opcode == OP_JALR) {
         imm = inst.instruction >> 20 & 0xFFF;
-        imm = (imm & 0x800) ? (imm | 0xFFFFFFFFFFFFF000) : imm;
-        inst.nextPC = (inst.op1Val + imm) & ~1;
+        imm = signExtend(imm, 12);
+        inst.nextPC = (inst.op1Val + imm) & ~1; // multiple of 2
     } else inst.nextPC = inst.PC + 4;
     return inst;
 }
@@ -199,30 +208,32 @@ Instruction simNextPCResolution(Instruction inst) {
 // Perform arithmetic/logic operations (NOTE: srai and srli distinguishes by first 6 bits not 7)
 Instruction simArithLogic(Instruction inst) {
     uint64_t imm12  = inst.instruction >> 20 & 0xFFF;
+    uint64_t sext_imm12 = signExtend(imm12, 12);
+    uint64_t imm32  = inst.instruction & 0xFFFFF000;
+    uint32_t sext32_imm12 = (imm12 & 0x800) ? (imm12 | 0xFFFFF000) : imm12;
+    uint32_t op1w = inst.op1Val & 0xFFFFFFFF;
+    uint32_t op2w = inst.op2Val & 0xFFFFFFFF;
+    uint32_t temp;
     
     if (inst.doesArithLogic){
         switch(inst.opcode) {
             case OP_INTIMM:
-                uint64_t sext_imm12 = (imm12 & 0x800) ? (imm12 | 0xFFFFFFFFFFFFF000) : imm12;
                 if (inst.funct3 == FUNCT3_ADD) inst.arithResult = inst.op1Val + sext_imm12;
-                else if (inst.funct3 == FUNCT3_SLL) inst.arithResult = inst.op1Val << (sext_imm12 & 0b111111);
+                else if (inst.funct3 == FUNCT3_SLL) inst.arithResult = inst.op1Val << (imm12 & 0b111111);
                 else if (inst.funct3 == FUNCT3_SLT) inst.arithResult = (int64_t) inst.op1Val < (int64_t) sext_imm12;
                 else if (inst.funct3 == FUNCT3_SLTU) inst.arithResult = inst.op1Val <  sext_imm12;
                 else if (inst.funct3 == FUNCT3_XOR) inst.arithResult = inst.op1Val ^ sext_imm12;
-                else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRL) inst.arithResult = inst.op1Val >> (sext_imm12 & 0b111111);
-                else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRA) inst.arithResult = (int64_t) inst.op1Val >> (sext_imm12 & 0b111111);
+                else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRL) inst.arithResult = inst.op1Val >> (imm12 & 0b111111);
+                else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRA) inst.arithResult = (int64_t) inst.op1Val >> (imm12 & 0b111111);
                 else if (inst.funct3 == FUNCT3_OR) inst.arithResult = inst.op1Val | sext_imm12;
                 else inst.arithResult = inst.op1Val & sext_imm12;
                 break;
             case OP_IW:
-                uint32_t sext_imm12 = (imm12 & 0x800) ? (imm12 | 0xFFFFF000) : imm12;
-                uint32_t op1w = inst.op1Val & 0xFFFFFFFF;
-                uint32_t temp;
-                if (inst.funct3 == FUNCT3_ADD) temp = op1w + sext_imm12;
-                else if (inst.funct3 == FUNCT3_SLL) temp = op1w << (sext_imm12 & 0b111111);
-                else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRA) temp = (int32_t) op1w >> (sext_imm12 & 0b11111);
-                else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRL) temp = op1w >> (sext_imm12 & 0b11111);
-                inst.arithResult = (temp & 0x80000000) ? (temp | 0xFFFFFFFF00000000) : temp;
+                if (inst.funct3 == FUNCT3_ADD) temp = op1w + sext32_imm12;
+                else if (inst.funct3 == FUNCT3_SLL) temp = op1w << (sext32_imm12 & 0b11111);
+                else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRA) temp = (int32_t) op1w >> (imm12 & 0b11111);
+                else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRL) temp = op1w >> (imm12 & 0b11111);
+                inst.arithResult = signExtend(temp, 32);
                 break;
             case OP_INTREG:
                 if (inst.funct3 == FUNCT3_ADD && inst.funct7 == FUNCT7_ADD) inst.arithResult = inst.op1Val + inst.op2Val;
@@ -237,29 +248,21 @@ Instruction simArithLogic(Instruction inst) {
                 else inst.arithResult = inst.op1Val & inst.op2Val;
                 break;
             case OP_REGWORD:
-                uint32_t op1w = inst.op1Val & 0xFFFFFFFF;
-                uint32_t op2w = inst.op2Val & 0xFFFFFFFF;
-                uint32_t temp;
                 if (inst.funct3 == FUNCT3_ADD && inst.funct7 == FUNCT7_ADD) temp = op1w + op2w;
                 else if (inst.funct3 == FUNCT3_ADD && inst.funct7 == FUNCT7_SUB) temp = op1w - op2w;
                 else if (inst.funct3 == FUNCT3_SLL) temp = op1w << (op2w & 0b11111);
                 else if (inst.funct3 == FUNCT3_SR && inst.funct7 == FUNCT7_SRL) temp = op1w >> (op2w & 0b11111); 
-                else temp = (int32_t) op1w >> (op2w & 0b11111) ;
-                inst.arithResult = (temp & 0x80000000) ? (temp | 0xFFFFFFFF00000000) : temp;
+                else temp = (int32_t) op1w >> (op2w & 0b11111);
+                inst.arithResult = signExtend(temp, 32);
                 break;
             case OP_LUI:
-                uint64_t imm20  = inst.instruction >> 12 & 0xFFFFF;
-                uint32_t temp = imm20 << 12;
-                inst.arithResult = (temp & 0x80000000) ? (temp | 0xFFFFFFFF00000000) : temp;
+                inst.arithResult = signExtend(imm32, 32);
                 break;
             case OP_AUIPC:
-                uint64_t imm20  = inst.instruction >> 12 & 0xFFFFF;
-                uint32_t temp = imm20 << 12;
-                inst.arithResult = (temp & 0x80000000) ? (temp | 0xFFFFFFFF00000000) : temp;
-                inst.arithResult += inst.PC; 
+                inst.arithResult = signExtend(imm32, 32) + inst.PC;
                 break;
             default: // for JALR and JAL
-                inst.arithResult = PC + 4;
+                inst.arithResult = inst.PC + 4;
         }
     } 
     return inst;
@@ -277,14 +280,6 @@ Instruction simAddrGen(Instruction inst) {
         inst.memAddress = inst.op1Val + imm;
     }
     return inst;
-}
-
-uint64_t signExtend(uint64_t value, int bits) {
-    uint64_t sign_bit = 1ULL << (bits - 1);
-    if (value & sign_bit) {
-        return value | (~((1ULL << bits) - 1));
-    }
-    return value;
 }
 
 // Perform memory access for load/store instructions
