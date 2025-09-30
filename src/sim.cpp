@@ -360,6 +360,7 @@ Instruction simInstruction(uint64_t &PC, MemoryStore *myMem, REGS &regData) {
     inst = simMemAccess(inst, myMem);
     inst = simCommit(inst, regData);
     PC = inst.nextPC;
+    printf("%x\n", inst.nextPC);
     return inst;
 }
 
