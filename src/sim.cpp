@@ -78,6 +78,7 @@ Instruction simDecode(Instruction inst) {
     inst.funct3 = inst.instruction >> 12 & 0x7;
     inst.rd = inst.instruction >> 7 & 0x1F;
     inst.rs1 = inst.instruction >> 15 & 0x1F;
+    inst.rs2 = inst.instruction >> 20 & 0x1F;
 
     if (inst.instruction == 0xfeedfeed) {
         inst.isHalt = true;
