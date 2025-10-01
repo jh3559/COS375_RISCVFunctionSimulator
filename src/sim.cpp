@@ -107,6 +107,7 @@ Instruction simDecode(Instruction inst) {
         case OP_INTREG:
             // all have funct7
             inst.funct7 =  inst.instruction >> 25 & 0x7F;
+            inst.doesArithLogic = true;
             inst.writesRd = true;
             inst.readsRs1 = true;
             inst.readsRs2 = true;
