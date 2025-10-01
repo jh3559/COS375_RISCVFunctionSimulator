@@ -176,22 +176,22 @@ Instruction simNextPCResolution(Instruction inst) {
         imm = signExtend(imm, 13);
         switch(inst.funct3) {
             case FUNCT3_BEQ:
-                if (inst.op1Val == inst.op2Val) inst.nextPC = inst.PC + imm;
+                inst.nextPC = (inst.op1Val == inst.op2Val) ? inst.PC + imm: inst.PC + 4;
                 break;
             case FUNCT3_BNE:
-                if (inst.op1Val != inst.op2Val) inst.nextPC = inst.PC + imm;
+                inst.nextPC = (inst.op1Val != inst.op2Val) ? inst.PC + imm: inst.PC + 4;
                 break;
             case FUNCT3_BLT:
-                if ((int64_t) inst.op1Val < (int64_t) inst.op2Val) inst.nextPC = inst.PC + imm;
+                inst.nextPC = ((int64_t) inst.op1Val < (int64_t) inst.op2Val) ? inst.PC + imm: inst.PC + 4;
                 break;
             case FUNCT3_BGE:
-                if ((int64_t) inst.op1Val >= (int64_t) inst.op2Val) inst.nextPC = inst.PC + imm;
+                inst.nextPC = ((int64_t) inst.op1Val >= (int64_t) inst.op2Val) ? inst.PC + imm: inst.PC + 4;
                 break;
             case FUNCT3_BLTU:
-                if (inst.op1Val < inst.op2Val) inst.nextPC = inst.PC + imm;
+                inst.nextPC = (inst.op1Val < inst.op2Val) ? inst.PC + imm: inst.PC + 4;
                 break;
             case FUNCT3_BGEU:
-                if (inst.op1Val >= inst.op2Val) inst.nextPC = inst.PC + imm;
+                inst.nextPC = (inst.op1Val >= inst.op2Val) ? inst.PC + imm: inst.PC + 4;
         }
     } else if (inst.opcode == OP_JAL) {
         imm = (inst.instruction >> 21 & 0x3FF) << 1;
@@ -361,7 +361,6 @@ Instruction simInstruction(uint64_t &PC, MemoryStore *myMem, REGS &regData) {
     inst = simMemAccess(inst, myMem);
     inst = simCommit(inst, regData);
     PC = inst.nextPC;
-    printf("%lx\n", regData.registers[6]);
     return inst;
 }
 
