@@ -361,7 +361,7 @@ Instruction simInstruction(uint64_t &PC, MemoryStore *myMem, REGS &regData) {
     inst = simMemAccess(inst, myMem);
     inst = simCommit(inst, regData);
     PC = inst.nextPC;
-    printf("New Instruction");
+    printf("New Instruction\n");
     printf("t0 is %lu\n", regData.registers[5]);
     printf("t1 is %lu\n", regData.registers[6]);
     printf("t2 is %lu\n", regData.registers[7]);
