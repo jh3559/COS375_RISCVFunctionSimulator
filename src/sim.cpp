@@ -361,10 +361,10 @@ Instruction simInstruction(uint64_t &PC, MemoryStore *myMem, REGS &regData) {
     inst = simMemAccess(inst, myMem);
     inst = simCommit(inst, regData);
     PC = inst.nextPC;
-    printf("t1 is %llu", regData.registers[6]);
-    printf("t2 is %llu", regData.registers[7]);
-    printf("t3 is %llu", regData.registers[28]);
-    printf("t4 is %llu", regData.registers[29]);
+    printf("t1 is %lu", regData.registers[6]);
+    printf("t2 is %lu", regData.registers[7]);
+    printf("t3 is %lu", regData.registers[28]);
+    printf("t4 is %lu", regData.registers[29]);
     return inst;
 }
 
