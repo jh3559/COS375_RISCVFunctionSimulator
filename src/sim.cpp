@@ -368,6 +368,8 @@ Instruction simInstruction(uint64_t &PC, MemoryStore *myMem, REGS &regData) {
     printf("t2 is %lu\n", regData.registers[7]);
     printf("t3 is %lu\n", regData.registers[28]);
     printf("t4 is %lu\n", regData.registers[29]);
+    printf("op1 is %lu\n", inst.op1Val);
+    printf("op2 is %lu\n", inst.op2Val);
     printf("arithResult is %lu\n\n", inst.arithResult);
     return inst;
 }
