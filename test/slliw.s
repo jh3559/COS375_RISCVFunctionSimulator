@@ -1,4 +1,5 @@
-addiw t0, zero, -1
-slli t0, t0, 15
-add t1, zero, t0 
+addi t0, zero, -1
+slli t0, t0, 32
+addi t0, t0, 1
+slliw t1, t0, 1 
 .word 0xfeedfeed
