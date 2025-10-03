@@ -1,10 +1,7 @@
-_start:
-    li   t0, 1          # t0 = 1
-    jal  ra, func       # Call function, save return address
-    addi t0, t0, 100    # This should execute after func returns
-    j    end            # Jump to end
-func:
-    addi t0, t0, 10     # t0 = 11
-    jalr zero, ra, 0    # Return (jump to address in ra)
-end:
+addi t0, zero, 1
+jal t2, 8               # save return address in t2
+addi t0, zero, 0        # should be skipped so t0 stays 1
+addi t1, zero, 2        # t1 = 2, should update if jump right
+jal t3, 4               # doesn't jump but save addr
+sub t4, t3, t2          # difference should be 12
 .word 0xfeedfeed
