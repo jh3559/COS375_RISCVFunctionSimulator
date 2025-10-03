@@ -142,9 +142,11 @@ Instruction simDecode(Instruction inst) {
             inst.writesRd = true;
             break;
         case OP_JAL:
+            inst.doesArithLogic = true;
             inst.writesRd = true;
             break;
         case OP_JALR:
+            inst.doesArithLogic = true;
             inst.readsRs1 = true;
             inst.writesRd = true;
             break;
