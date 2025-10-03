@@ -197,10 +197,10 @@ Instruction simNextPCResolution(Instruction inst) {
                 inst.nextPC = (inst.op1Val >= inst.op2Val) ? inst.PC + imm: inst.PC + 4;
         }
     } else if (inst.opcode == OP_JAL) {
-        imm = (inst.instruction >> 21 & 0x3FF) << 1;
-        imm |= (inst.instruction >> 20 & 0b1) << 11;
+        imm = (inst.instruction >> 31 & 0b1) << 20;
         imm |= (inst.instruction >> 12 & 0xFF) << 12;
-        imm |= (inst.instruction >> 31 & 0b1) << 20;
+        imm |= (inst.instruction >> 20 & 0b1) << 11;
+        imm |= (inst.instruction >> 21 & 0x3FF) << 1;
         imm = signExtend(imm, 21);
         inst.nextPC = inst.PC + imm;
     } else if (inst.opcode == OP_JALR) {
