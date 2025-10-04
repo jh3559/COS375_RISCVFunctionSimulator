@@ -5,8 +5,8 @@ addi t2, zero, 1 # skipped
 target:
 addi t3, zero, 1 # executed
 addi t4, zero, 1
-bge t0, t4, target
+bge t0, t4, target2
 addi t5, zero, 1 # skipped
-target:
+target2:
 addi t6, zero, 1 # executed
 .word 0xfeedfeed
