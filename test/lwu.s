@@ -1,6 +1,6 @@
 _start:
-    li   t0, 200        # t0 = address of uword_data
-    lwu  t1, 0(t0)      # Load unsigned word (0x7FFFFFFF)
-    lwu  t2, 4(t0)      # Load unsigned word (0x80000000, stays positive)
-    lwu  t3, 8(t0)      # Load unsigned word (0xFFFFFFFF, not sign-extended)
+    li   t0, 200                # t0 = address of store_area
+    li   t1, 0x123456789ABCDEF0 # Load test value
+    sd   t1, 0(t0)              # Store doubleword
+    lwu   t2, 0(t0)              # load
 .word 0xfeedfeed

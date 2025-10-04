@@ -1,6 +1,6 @@
 _start:
-    li   t0, 200        # t0 = address of dword_data
-    ld   t1, 0(t0)      # Load doubleword
-    ld   t2, 8(t0)      # Load another doubleword
-    ld   t3, 16(t0)     # Load third doubleword
+    li   t0, 200                # t0 = address of store_area
+    li   t1, 0x123456789ABCDEF0 # Load test value
+    sd   t1, 0(t0)              # Store doubleword
+    ld   t2, 0(t0)              # load
 .word 0xfeedfeed
