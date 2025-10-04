@@ -1,11 +1,9 @@
-_start:
-    li   t0, 5          # t0 = 5
-    la   t1, target     # Load address of target
-    jalr ra, t1, 0      # Jump to target, save return address
-    addi t0, t0, 100    # Should not execute yet
-    j    end
+addi t0, zero, 4        # skip one more after label to test
+jalr t1, t0, target     # save return address and jump
+addi t3, zero, 1        # this should be skipped
 target:
-    addi t0, t0, 20     # t0 = 25
-    jalr zero, ra, 0    # Return
-end:
+addi t4, zero, 1        # this should be skipped as well
+jalr t5, zero, proceed
+proceed:
+sub t6, t5, t1          # t6 should be 0xc  
 .word 0xfeedfeed
