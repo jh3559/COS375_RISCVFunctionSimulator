@@ -363,8 +363,6 @@ Instruction simInstruction(uint64_t &PC, MemoryStore *myMem, REGS &regData) {
     inst = simAddrGen(inst);
     inst = simMemAccess(inst, myMem);
     inst = simCommit(inst, regData);
-    printf("The PC is at %lu\n", inst.PC);
-    printf("Next PC is at %lu\n", inst.nextPC);
     PC = inst.nextPC;
     return inst;
 }
