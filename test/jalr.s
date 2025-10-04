@@ -1,9 +1,6 @@
-addi t0, zero, 4        # skip one more after label to test
-jalr t1, target(t0)     # save return address and jump
-addi t3, zero, 1        # this should be skipped
-target:
-addi t4, zero, 1        # this should be skipped as well
-jalr t5, proceed(zero)
-proceed:
-sub t6, t5, t1          # t6 should be 0xc  
+addi t0, zero, 1        
+jalr t1, 8(zero)        # save return address and jump
+addi t0, zero, 0        # this should be skipped, t0 stays 1
+jalr t3, 4(zero)
+sub t5, t3, t1          # t5 should be 0x8  
 .word 0xfeedfeed
