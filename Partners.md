@@ -2,7 +2,7 @@
 
 ### Group
 
-- [name_1 - netid_1: email_1]
+- [Jianing Huo - jh3558: jh3558@princeton.edu]
 - [name_2 - netid_2: email_2]
 
 ## Time Investment
@@ -53,5 +53,5 @@
 >
 >> This programming assignment represents my own work in accordance with University regulations and the course syllabus.  /s/ Ada Lovelace
 
-- [Acknowledgement of student 1]
+- This programming assignment represents my own work in accordance with University regulations and the course syllabus.  /s/ Jianing Huo
 - [Acknowledgement of student 2]
