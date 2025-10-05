@@ -3,28 +3,27 @@
 ### Group
 
 - [Jianing Huo - jh3558: jh3558@princeton.edu]
-- [name_2 - netid_2: email_2]
+- [Andrew Chi - ac5961: ac5961@princeton.edu]
 
 ## Time Investment
 
 ### Approximately how many hours did it take you to complete this assignment?
 
-- Number of hours: [n hours]
+- Number of hours: [18 hours]
 
 ### How many additional test cases did you write to test your implementation?
 
-- Number of test cases: [n tests]
+- Number of test cases: [49 tests]
 
 ### If you used other people's test cases, acknowledge the authors below.
 
-- [Test authors or N/A]
+- N/A
 
 ## Challenges Encountered
 
 ### Did you encounter any serious problems? If yes, please describe (e.g spec was unclear).
 
-- [Yes/No]
-- [If yes, please describe the problems encountered]
+- No
 
 ## Additional Comments
 
@@ -41,7 +40,7 @@
 - Refer to the syllabus generative AI tools policy: the policy for use of AI assistants parallels that for human collaboration. Remember that you cannot directly generate code that you submit. 
 - Write "N/A" if you did not use generative AI for any help during this project.
 
-- [describe how you used generate AI or N/A]
+- N/A
 
 ## Acknowledgement of Original Work
 
@@ -54,4 +53,4 @@
 >> This programming assignment represents my own work in accordance with University regulations and the course syllabus.  /s/ Ada Lovelace
 
 - This programming assignment represents my own work in accordance with University regulations and the course syllabus.  /s/ Jianing Huo
-- [Acknowledgement of student 2]
+- This programming assignment represents my own work in accordance with University regulations and the course syllabus.  /s/ Andrew Chi
